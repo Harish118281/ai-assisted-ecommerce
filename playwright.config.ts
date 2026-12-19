@@ -12,7 +12,12 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
+  workers: 2,
   projects: [
+    {
+      name: 'tablet',
+      use: { viewport: { width: 820, height: 1080 }, hasTouch: true },
+    },
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
     {
       name: 'mobile',
@@ -23,5 +28,5 @@ export default defineConfig({
       },
     },
   ],
-  globalSetup: './frontend/test-server.ts',
+  globalSetup: './e2e/server.ts',
 })

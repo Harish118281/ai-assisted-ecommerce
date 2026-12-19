@@ -1,23 +1,8 @@
-# Backend verification
+# Product listing API
 
-This independent npm package includes ESLint for Node, Prettier, TypeScript, Vitest in the Node environment, Supertest and its type declarations. It has no server framework or application routes.
+Use Node.js 24 and npm. From the project root, see the [setup guide](../README.md) for the isolated demo and persistent development.
 
-Run `npm ci` here after checkout, or use `npm run install:all` at the project root. Run `npm run verify` here to check formatting, lint, types, tests and build for this package.
-
-| Location             | Command                    | Purpose                                            |
-| -------------------- | -------------------------- | -------------------------------------------------- |
-| `src/`               | `npm run build`            | Compile server code into `dist/` with TypeScript.  |
-| `tests/unit/`        | `npm run test:unit`        | Check an individual behavior or error case.        |
-| `tests/integration/` | `npm run test:integration` | Check interacting server modules.                  |
-| `tests/api/`         | `npm run test:api`         | Use Supertest with a real compatible HTTP handler. |
-| All tests            | `npm test`                 | Run every discovered Vitest test.                  |
-
-Use `.test.ts` or `.spec.ts` for tests. JavaScript is also supported. Run `npm run format`, `npm run format:check`, `npm run lint` and `npm run typecheck` individually as needed.
-
-## Pending application behavior
-
-With no source files or tests, the runner prints `PENDING`. This counts as zero backend application tests. As soon as source exists, Vitest must find tests or the command fails. A new suite runs as soon as it contains tests. The build becomes active when there is source to compile.
-
-With the first real HTTP handler, import `request` from `supertest` and pass the handler to `request(app)`. Check status and body for a valid request and a documented error. If the chosen framework needs its own client, use its supported integration method. Use isolated data and close any resources opened by the suite.
-
-Once there is a runnable service, add its lifecycle to root Playwright setup. Add live API checks with the request fixture and browser journeys under `../e2e/`.
+- Run `npm run seed` in this folder to insert missing catalog IDs. The command writes to MONGODB_URI, defaulting to the local commerce_dev database. Use a development database.
+- Run `npm run dev` for the TypeScript server or `npm run build` followed by `npm start` for compiled JavaScript. Express binds to 127.0.0.1 on PORT, default 4000.
+- GET /api/products returns a JSON object with a products array in display order. Fields are id, name, category, pricePaise and imageUrl. Price is an integer count of INR paise. Image paths resolve on the frontend. An empty collection returns an empty array. Unavailable or invalid data returns 503.
+- Run `npm run verify` for formatting, lint, types, Vitest and compilation. Use `npm run test:unit`, `npm run test:integration` or `npm run test:api` for individual suites. MongoDB tests use isolated processes and unique test databases. No user database is needed.

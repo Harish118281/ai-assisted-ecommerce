@@ -1,50 +1,43 @@
-# Verify a change
+# Orbit storefront
 
-Use npm and Node.js 24 to match CI. The supported Node range is 22.18 or later in the 22.x line, or 24 and above. The root, frontend and backend are independent npm packages. Each has its own lockfile.
+FR-01 provides a responsive product catalog. The provisional Orbit brand, generated product imagery and example INR prices are for review. Category links jump to items in the full listing. The product preview uses listing data. Cart actions are visibly unavailable.
 
-## Install and verify
+## Run the demo
 
-Run these commands at the project root.
+Use Node.js 24 and npm at the project root. The root, frontend and backend have independent lockfiles.
 
 ```sh
 npm run install:all
 npx playwright install --only-shell chromium
-npm run verify
+npm run demo
 ```
 
-On Linux, use `npx playwright install --with-deps --only-shell chromium` to include browser system libraries. Repeat browser installation when Playwright changes.
+Open http://127.0.0.1:4175. The demo runs Vite, Express and a temporary MongoDB process with 18 sample products. Press Ctrl+C to stop. The first run of the demo or database tests can download MongoDB 8.2.11. On Linux use `npx playwright install --with-deps --only-shell chromium` for browser dependencies.
 
-`npm run verify` stops on the first failed check. It checks formatting, lint, types, tests and builds, then runs Playwright against the production preview. The current app is the React starter. The [backend checks](backend/README.md) report missing application code as pending.
+## Develop with a persistent database
 
-## Run a specific check
+1. Start MongoDB locally. The [backend](backend/README.md) defaults to `mongodb://127.0.0.1:27017/commerce_dev`. To use another development database set MONGODB_URI in the backend terminal.
+2. Run `npm --prefix backend run seed` to insert missing sample products in that database. Existing product IDs retain their stored values. Skip seeding for an empty catalog.
+3. Run `npm --prefix backend run dev`. In a second terminal run `npm --prefix frontend run dev`. Open the URL printed by Vite. Development and preview proxy /api to the local server on port 4000.
+4. To serve a built frontend elsewhere, serve frontend/dist with SPA fallback for /products/:id and proxy /api to Express. Serve the static product images from /products/*.webp.
 
-| Root command               | Scope                                                                     |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `npm run format`           | Format root files and both packages.                                      |
-| `npm run format:check`     | Check formatting without writing files.                                   |
-| `npm run lint`             | Check root tooling, frontend and backend. ESLint warnings fail the check. |
-| `npm run typecheck`        | Check all three TypeScript configurations.                                |
-| `npm test`                 | Run the frontend and backend Vitest suites.                               |
-| `npm run test:unit`        | Run unit tests in both packages.                                          |
-| `npm run test:component`   | Run React component tests.                                                |
-| `npm run test:integration` | Run integration tests in both packages.                                   |
-| `npm run test:api`         | Run backend API tests.                                                    |
-| `npm run build`            | Build the frontend and any backend source.                                |
-| `npm run test:e2e`         | Run desktop and mobile Chromium against the development server.           |
+## Verify changes
 
-Use `npm --prefix frontend run verify` or `npm --prefix backend run verify` to check one package. Run browser checks from the root.
+Run `npm run verify` for the complete production regression. It stops on the first failed check.
 
-## Verify a feature
+| Root command                                    | Scope                                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| `npm run format`, `npm run format:check`        | Format or check the root and both packages.                            |
+| `npm run lint`, `npm run typecheck`             | ESLint and TypeScript across all packages.                             |
+| `npm run architecture:check`                    | Check application imports across package and product layer boundaries. |
+| `npm test`                                      | Run both Vitest suites.                                                |
+| `npm run test:unit`, `npm run test:integration` | Run the selected tests in both packages.                               |
+| `npm run test:component`, `npm run test:api`    | React component tests and backend Supertest checks, respectively.      |
+| `npm run build`                                 | Build the frontend and compile the backend.                            |
+| `npm run test:e2e`                              | Run Playwright against the development stack.                          |
 
-1. Add an observable behavior test under `frontend/tests/unit`, `frontend/tests/component`, or `frontend/tests/integration`. Use `.test.ts` or `.test.tsx`. Prefer roles and accessible names.
-2. Add server tests in the appropriate [backend suite](backend/README.md) when the feature uses server behavior.
-3. Put browser journeys in `e2e/*.spec.ts`. Import `test` and `expect` from `./test.ts`. The page fixture catches console errors, uncaught exceptions, failed requests, and HTTP status codes of 400 or higher.
-4. Confirm the test detects the missing behavior. Implement the change, run the affected suites, then run `npm run verify`. Replace the starter expectations when the starter UI changes.
+The demo can stay open during verification. Playwright uses port 4176 and creates a separate temporary API and database. Run `npm --prefix frontend run verify` or `npm --prefix backend run verify` for one package.
 
-Playwright starts and closes Vite on `127.0.0.1:4175`. A port conflict fails setup. It checks a 1280 by 800 desktop and a 390 by 844 touch viewport. The backend has no server to start yet.
+The [workflow](.github/workflows/verify.yml) runs on pushes and pull requests. CI tests the built app with E2E_PREVIEW=1. Inspect screenshots under test-results, the HTML report with `npx playwright show-report` and failure traces with `npx playwright show-trace <path-to-trace.zip>`. CI retains available browser failure artifacts for seven days.
 
-## Diagnose a failure
-
-Run `npx playwright show-report` from the root. Find screenshots and traces in `test-results/`. Inspect a trace with `npx playwright show-trace <path-to-trace.zip>`.
-
-The [GitHub Actions workflow](.github/workflows/verify.yml) runs on pushes and pull requests. It installs all three lockfiles, runs each check, installs Chromium, and tests the production build. On failure it uploads available browser reports, screenshots and traces as `playwright-failure` for seven days. Check the failed step log for errors before browser startup.
+See the [feature map](feature_map.md) for scope, acceptance criteria, test locations and runtime steps. Read [AGENTS.md](AGENTS.md) before changing the project.

@@ -7,6 +7,7 @@ for (const check of [
   'format:check',
   'lint',
   'typecheck',
+  'architecture:check',
   'test',
   'build',
   'test:e2e',

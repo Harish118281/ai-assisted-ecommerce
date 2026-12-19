@@ -11,23 +11,32 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/check.mjs test",
-    "test:unit": "node scripts/check.mjs test unit",
-    "test:integration": "node scripts/check.mjs test integration",
-    "test:api": "node scripts/check.mjs test api",
-    "build": "node scripts/check.mjs build",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:api": "vitest run tests/api",
+    "build": "tsc -p tsconfig.build.json",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "dev": "node --watch src/server.ts",
+    "start": "node dist/server.js",
+    "seed": "node src/seed-cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/supertest": "^6.0.3",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
+    "mongodb-memory-server-core": "^11.6.0",
     "prettier": "^3.10.3",
+    "supertest": "^7.1.4",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^4.1.12",
-    "supertest": "^7.1.4",
-    "@types/supertest": "^6.0.3"
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongoose": "^9.13.6"
   }
 }

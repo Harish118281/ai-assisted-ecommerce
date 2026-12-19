@@ -19,7 +19,9 @@
     "test:api": "npm --prefix backend run test:api",
     "test:e2e": "playwright test",
     "build": "npm --prefix frontend run build && npm --prefix backend run build",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "architecture:check": "node scripts/check-architecture.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
