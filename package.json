@@ -1,0 +1,34 @@
+{
+  "name": "commerce-verification",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
+  "scripts": {
+    "install:all": "npm ci && npm --prefix frontend ci && npm --prefix backend ci",
+    "lint": "eslint . --max-warnings 0 && npm --prefix frontend run lint && npm --prefix backend run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit && npm --prefix frontend run typecheck && npm --prefix backend run typecheck",
+    "test": "npm --prefix frontend test && npm --prefix backend test",
+    "test:unit": "npm --prefix frontend run test:unit && npm --prefix backend run test:unit",
+    "test:component": "npm --prefix frontend run test:component",
+    "test:integration": "npm --prefix frontend run test:integration && npm --prefix backend run test:integration",
+    "test:api": "npm --prefix backend run test:api",
+    "test:e2e": "playwright test",
+    "build": "npm --prefix frontend run build && npm --prefix backend run build",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "@playwright/test": "^1.66.1"
+  }
+}

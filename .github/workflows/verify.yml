@@ -1,0 +1,48 @@
+name: Verification
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            backend/package-lock.json
+      - name: Install all three locked packages
+        run: npm run install:all
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Frontend unit, component and integration tests
+        run: npm --prefix frontend test
+      - name: Backend unit, integration and API tests
+        run: npm --prefix backend test
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Test the production build
+        run: npm run test:e2e
+        env:
+          E2E_PREVIEW: '1'
+      - name: Collect browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-failure
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
