@@ -18,3 +18,19 @@ it('persists the catalog across reconnects without overwriting existing products
     name: 'Edited name',
   })
 })
+
+it('fills only missing descriptions when upgrading the original catalog', async () => {
+  await seedProducts()
+  await Product.updateOne({ _id: 'sonic' }, { $unset: { description: 1 } })
+  await Product.updateOne(
+    { _id: 'stride' },
+    { $set: { description: 'My custom description' } },
+  )
+  await seedProducts()
+  expect(await Product.findById('sonic')).toMatchObject({
+    description: expect.stringMatching(/headphones/i),
+  })
+  expect(await Product.findById('stride')).toMatchObject({
+    description: 'My custom description',
+  })
+})

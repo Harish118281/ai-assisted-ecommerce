@@ -1,6 +1,6 @@
 # Orbit storefront
 
-FR-01 provides a responsive product catalog. The provisional Orbit brand, generated product imagery and example INR prices are for review. Category links jump to items in the full listing. The product preview uses listing data. Cart actions are visibly unavailable.
+FR-01 provides a responsive product catalog. The provisional Orbit brand, generated product imagery and example INR prices are for review. Category links jump to items in the full listing. FR-02 loads individual products from MongoDB. Add to Cart saves IDs and quantities in this browser. The full cart page and quantity controls are pending.
 
 ## Run the demo
 
@@ -17,7 +17,7 @@ Open http://127.0.0.1:4175. The demo runs Vite, Express and a temporary MongoDB 
 ## Develop with a persistent database
 
 1. Start MongoDB locally. The [backend](backend/README.md) defaults to `mongodb://127.0.0.1:27017/commerce_dev`. To use another development database set MONGODB_URI in the backend terminal.
-2. Run `npm --prefix backend run seed` to insert missing sample products in that database. Existing product IDs retain their stored values. Skip seeding for an empty catalog.
+2. Run `npm --prefix backend run seed` to insert missing sample products in that database. Re-run after upgrading from FR-01 to fill missing sample descriptions. Existing values are preserved. Skip seeding for an empty catalog.
 3. Run `npm --prefix backend run dev`. In a second terminal run `npm --prefix frontend run dev`. Open the URL printed by Vite. Development and preview proxy /api to the local server on port 4000.
 4. To serve a built frontend elsewhere, serve frontend/dist with SPA fallback for /products/:id and proxy /api to Express. Serve the static product images from /products/*.webp.
 

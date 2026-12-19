@@ -28,7 +28,7 @@ test('the HTML entry loads a product and exposes its image, category, INR price 
     ).toHaveAttribute('src', product.imageUrl)
     expect(screen.getByText('\u20b91,099')).toBeVisible()
     expect(screen.getByRole('article')).toHaveTextContent('Audio')
-    expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeEnabled()
   } finally {
     vi.unstubAllGlobals()
   }

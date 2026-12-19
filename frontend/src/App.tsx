@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
 import Icon from './features/products/Icon'
-import Listing, { Preview } from './features/products/Listing'
-import { getProducts, type Product } from './features/products/products'
+import Listing, { Details } from './features/products/Listing'
+import { useCart } from './features/cart/useCart'
+import {
+  getProduct,
+  getProducts,
+  type Product,
+  type ProductDetails,
+} from './features/products/products'
 import './App.css'
 
 type Catalog =
   | { status: 'loading' }
   | { status: 'failed' }
+  | { status: 'details'; item: ProductDetails | null }
   | { status: 'ready'; products: Product[] }
 
 function Categories({ products }: { products: Product[] }) {
@@ -35,22 +42,28 @@ function App() {
   const [catalog, setCatalog] = useState<Catalog>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [showCart, setShowCart] = useState(false)
-  const selected = location.pathname.match(/^\/products\/([^/]+)\/?$/)?.[1]
+  const cart = useCart()
+  const countLabel = cart.count + ' ' + (cart.count === 1 ? 'item' : 'items')
+  const selected =
+    location.pathname.match(/^\/products(?:\/(.*?))?\/?$/)?.[1] ??
+    (location.pathname === '/products' ? '' : undefined)
   useEffect(() => {
     const controller = new AbortController()
-    queueMicrotask(() => {
-      if (controller.signal.aborted) return
-      getProducts(controller.signal)
-        .then((products) => {
-          if (!controller.signal.aborted)
-            setCatalog({ status: 'ready', products })
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setCatalog({ status: 'failed' })
-        })
+    const { signal } = controller
+    queueMicrotask(async () => {
+      if (signal.aborted) return
+      try {
+        const result: Catalog =
+          selected === undefined
+            ? { status: 'ready', products: await getProducts(signal) }
+            : { status: 'details', item: await getProduct(selected, signal) }
+        if (!signal.aborted) setCatalog(result)
+      } catch {
+        if (!signal.aborted) setCatalog({ status: 'failed' })
+      }
     })
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, selected])
 
   useEffect(() => {
     if (catalog.status === 'ready' && location.hash)
@@ -68,7 +81,10 @@ function App() {
             Orbit
           </a>
           <nav aria-label="Main" className="primary">
-            <a href="/" aria-current={!selected ? 'page' : undefined}>
+            <a
+              href="/"
+              aria-current={selected === undefined ? 'page' : undefined}
+            >
               Home
             </a>
             <a href="/#products">Products</a>
@@ -79,13 +95,19 @@ function App() {
               India <span className="opacity-50">/</span> INR
             </span>
             <button
+              aria-label={
+                cart.available ? 'Cart, ' + countLabel : 'Cart unavailable'
+              }
               aria-controls="cart-note"
               aria-expanded={showCart}
               onClick={() => setShowCart(!showCart)}
               className="cart-info"
             >
               <Icon name="cart" size={22} />
-              Cart <small aria-hidden="true">Soon</small>
+              Cart{' '}
+              <small aria-hidden="true">
+                {cart.available ? cart.count : '!'}
+              </small>
             </button>
           </div>
         </div>
@@ -94,11 +116,15 @@ function App() {
           id="cart-note"
           className="text-center p-3 text-sm bg-slate-700"
         >
-          Cart is not available yet. You can still browse all products.
+          {!cart.available
+            ? 'Could not read your saved cart.'
+            : cart.count
+              ? countLabel + ' saved on this device.'
+              : 'Your cart is empty.'}
         </p>
       </header>
-      {selected && catalog.status === 'ready' ? (
-        <Preview item={products.find((p) => p.id === selected)} />
+      {catalog.status === 'details' ? (
+        <Details item={catalog.item} cart={cart} />
       ) : (
         <>
           {available && <Categories products={products} />}
@@ -121,13 +147,15 @@ function App() {
               </section>
             )}
             {available ? (
-              <Listing products={products} />
+              <Listing products={products} cart={cart} />
             ) : (
               <section className="state" id="products">
                 {catalog.status === 'loading' ? (
                   <>
                     <p role="status" className="text-center font-semibold">
-                      Loading products…
+                      {selected === undefined
+                        ? 'Loading products…'
+                        : 'Loading product…'}
                     </p>
                     <div className="cards mt-8" aria-hidden="true">
                       {Array.from({ length: 5 }, (_, i) => (
@@ -140,7 +168,11 @@ function App() {
                   </>
                 ) : catalog.status === 'failed' ? (
                   <div role="alert">
-                    <h1>Couldn’t load products</h1>
+                    <h1>
+                      {selected === undefined
+                        ? 'Couldn’t load products'
+                        : 'Couldn’t load product'}
+                    </h1>
                     <p>Check your connection and try again.</p>
                     <button
                       className="cta"

@@ -1,6 +1,6 @@
 import { expect, test } from './test.ts'
 
-test('browse the seeded MongoDB catalog and return from a product preview', async ({
+test('browse the seeded MongoDB catalog and return from product details', async ({
   page,
   request,
 }, info) => {
@@ -22,9 +22,7 @@ test('browse the seeded MongoDB catalog and return from a product preview', asyn
   const first = cards.first()
   await expect(first).toContainText('Audio')
   await expect(first).toContainText('₹3,499')
-  await expect(
-    first.getByRole('button', { name: 'Add to Cart' }),
-  ).toBeDisabled()
+  await expect(first.getByRole('button', { name: 'Add to Cart' })).toBeEnabled()
   await expect
     .poll(() =>
       cards
@@ -83,12 +81,16 @@ test('browse the seeded MongoDB catalog and return from a product preview', asyn
   ).toBeVisible()
   await expect(page.getByRole('article')).toContainText('₹499')
   await page.screenshot({
-    path: 'test-results/' + info.project.name + '-preview.png',
+    path: 'test-results/' + info.project.name + '-details-dewy.png',
   })
   await page.getByRole('link', { name: 'Back to products' }).click()
   await expect(page.locator('#item-dewy')).toBeInViewport()
-  await page.getByRole('button', { name: 'Cart', exact: true }).click()
-  await expect(page.getByText(/Cart is not available yet/)).toBeVisible()
+  await page
+    .locator('#item-dewy')
+    .getByRole('button', { name: 'Add to Cart' })
+    .click()
+  await page.getByRole('button', { name: 'Cart, 1 item' }).click()
+  await expect(page.getByText('1 item saved on this device.')).toBeVisible()
 })
 
 test('shows loading and an empty catalog without fake listings', async ({
@@ -133,4 +135,55 @@ test('a malformed catalog offers retry and recovers with real products', async (
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('article')).toHaveCount(18)
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('opens a direct product link, handles bad IDs and returns to the catalog', async ({
+  page,
+  request,
+}, info) => {
+  const response = await request.get('/api/products/sonic')
+  expect(response.status()).toBe(200)
+  const { product } = await response.json()
+  expect(product.description).toMatch(/headphones/i)
+  expect((await request.get('/api/products/unknown')).status()).toBe(404)
+  const paths: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('/api/')) paths.push(new URL(r.url()).pathname)
+  })
+  await page.goto('/products/sonic')
+  await expect(
+    page.getByText(product.description, { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('img', { name: product.name })).toHaveJSProperty(
+    'complete',
+    true,
+  )
+  await expect(page.getByRole('article')).toContainText('₹3,499')
+  const add = page.getByRole('button', { name: 'Add to Cart' })
+  await expect(add).toBeEnabled()
+  await add.click()
+  await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeVisible()
+  await add.click()
+  await expect(
+    page.getByRole('button', { name: 'Cart, 2 items' }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(
+    page.getByRole('button', { name: 'Cart, 2 items' }),
+  ).toBeVisible()
+  await expect(page.getByText('2 in cart')).toBeVisible()
+  expect(
+    await page.locator('html').evaluate((el) => el.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await page.screenshot({
+    path: 'test-results/' + info.project.name + '-details.png',
+    fullPage: true,
+  })
+  await page.goto('/products/bad!')
+  await expect(
+    page.getByRole('heading', { name: 'Product unavailable' }),
+  ).toBeVisible()
+  expect(paths).toEqual(['/api/products/sonic', '/api/products/sonic'])
+  await page.getByRole('link', { name: 'Back to products' }).click()
+  await expect(page.getByRole('article')).toHaveCount(18)
 })

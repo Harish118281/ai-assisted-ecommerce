@@ -9,6 +9,7 @@ const productSchema = new Schema(
       match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
     },
     name: { type: String, required: true, cast: false, match: /\S/ },
+    description: { type: String, cast: false, match: /\S/ },
     category: { type: String, required: true, cast: false, match: /\S/ },
     pricePaise: {
       type: Number,
