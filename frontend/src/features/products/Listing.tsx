@@ -1,16 +1,37 @@
+import type { Cart } from '../cart/useCart'
 import { useState } from 'react'
 import Icon from './Icon'
-import { formatPrice, type Product } from './products'
+import { formatPrice, type Product, type ProductDetails } from './products'
 
-function CartButton() {
+function CartButton({ cart, id }: { cart: Cart; id: string }) {
+  const quantity = cart.quantity(id)
   return (
-    <button disabled className="cart-action" title="Cart is not available yet">
-      <Icon name="cart" size={16} /> Add to Cart
-    </button>
+    <div className="purchase">
+      <button className="cart-action" onClick={() => cart.add(id)}>
+        <Icon name="cart" size={17} /> Add to Cart
+      </button>
+      <div
+        role="status"
+        className="text-center text-sm font-semibold text-blue-800"
+      >
+        {quantity > 0 ? quantity + ' in cart' : ''}
+      </div>
+      {cart.failedId === id && (
+        <p role="alert" className="text-sm text-red-800">
+          Could not save this item. Check browser storage and try again.
+        </p>
+      )}
+    </div>
   )
 }
 
-export function Preview({ item }: { item?: Product }) {
+export function Details({
+  item,
+  cart,
+}: {
+  item: ProductDetails | null
+  cart: Cart
+}) {
   return (
     <main className="wrap py-8">
       <a
@@ -21,32 +42,48 @@ export function Preview({ item }: { item?: Product }) {
         Back to products
       </a>
       {item ? (
-        <article className="preview">
+        <article className="details">
           <img
             alt={item.name}
             src={item.imageUrl}
+            width="480"
+            height="480"
             className="w-full rounded-2xl"
           />
           <div>
-            <p className="text-blue-700 font-bold">{item.category}</p>
-            <h1 className="text-3xl font-bold mt-3">{item.name}</h1>
-            <p className="text-2xl font-semibold my-6">
+            <p className="eyebrow">{item.category}</p>
+            <h1 className="text-3xl sm:text-4xl tracking-tight font-bold mt-3">
+              {item.name}
+            </h1>
+            <p className="text-3xl font-bold my-5">
               {formatPrice(item.pricePaise)}
             </p>
-            <CartButton />
-            <p className="text-sm text-slate-600 mt-3">
-              Cart is not available yet.
+            <h2 className="font-semibold border-t border-slate-200 pt-5">
+              About this product
+            </h2>
+            <p className="text-slate-600 leading-7 mt-2 mb-6">
+              {item.description ?? 'No description available.'}
             </p>
+            <CartButton id={item.id} cart={cart} />
           </div>
         </article>
       ) : (
-        <h1 className="my-12 text-3xl font-bold">Product unavailable</h1>
+        <section className="state">
+          <h1>Product unavailable</h1>
+          <p>Check the link or return to the product listing.</p>
+        </section>
       )}
     </main>
   )
 }
 
-export default function Listing({ products }: { products: Product[] }) {
+export default function Listing({
+  products,
+  cart,
+}: {
+  products: Product[]
+  cart: Cart
+}) {
   const [list, setList] = useState(false)
   return (
     <section id="products" className="listing">
@@ -85,7 +122,7 @@ export default function Listing({ products }: { products: Product[] }) {
                 <p className="price">{formatPrice(p.pricePaise)}</p>
               </div>
             </a>
-            <CartButton />
+            <CartButton cart={cart} id={p.id} />
           </article>
         ))}
       </div>

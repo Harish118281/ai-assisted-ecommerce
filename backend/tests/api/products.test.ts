@@ -67,3 +67,33 @@ it('reports a disconnected database without leaking connection details', async (
   await mongoose.disconnect()
   await request(app).get('/api/products').expect(503, unavailable)
 })
+
+it('looks up one product with its stored description and excludes internal fields', async () => {
+  await seedProducts()
+  await Product.updateOne(
+    { _id: 'sonic' },
+    { $set: { description: 'Edited studio headphones.' } },
+  )
+  await request(app)
+    .get('/api/products/sonic')
+    .expect(200, {
+      product: {
+        id: 'sonic',
+        name: 'Sonic Air Headphones',
+        pricePaise: 349900,
+        category: 'Audio',
+        imageUrl: '/products/sonic.webp',
+        description: 'Edited studio headphones.',
+      },
+    })
+})
+it('distinguishes invalid IDs, unknown products and service failure', async () => {
+  await request(app)
+    .get('/api/products/bad!')
+    .expect(400, { error: 'Invalid product ID.' })
+  await request(app)
+    .get('/api/products/not-found')
+    .expect(404, { error: 'Product not found.' })
+  await mongoose.disconnect()
+  await request(app).get('/api/products/sonic').expect(503, unavailable)
+})

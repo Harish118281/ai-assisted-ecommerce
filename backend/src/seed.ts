@@ -8,5 +8,10 @@ export async function seedProducts() {
       { $setOnInsert: { _id: id, ...fields } },
       { upsert: true, runValidators: true },
     )
+    await Product.updateOne(
+      { _id: id, description: { $exists: false } },
+      { $set: { description: fields.description } },
+      { runValidators: true },
+    )
   }
 }
